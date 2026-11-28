@@ -1,0 +1,20 @@
+# Python 3.12. Instalar con: .venv/Scripts/python.exe -m pip install -r requirements.txt
+httpx==0.28.1
+PyYAML==6.0.3
+python-dotenv==1.2.4
+openpyxl==3.1.5
+SQLAlchemy==2.1.9
+cryptography==50.0.2
+matplotlib==3.11.2
+reportlab==5.1.0
+python-docx==1.2.0
+tzdata==2026.6
+
+# Driver de la base del cliente (instalar solo el que haga falta; SQLite ya viene con Python):
+# psycopg[binary]   -> PostgreSQL  (DB_URL_X=postgresql+psycopg://usuario:clave@host:5432/base)
+# PyMySQL           -> MySQL/MariaDB (DB_URL_X=mysql+pymysql://usuario:clave@host:3306/base)
+# pyodbc            -> SQL Server  (DB_URL_X=mssql+pyodbc://usuario:clave@dsn)
+
+# pruebas
+pytest==9.2.0
+pypdfium2==5.15.2

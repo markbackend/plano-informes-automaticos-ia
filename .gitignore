@@ -1,0 +1,34 @@
+# entorno y secretos
+.env
+.venv/
+venv/
+node_modules/
+*credenciales*.json
+*service-account*.json
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# datos y salidas
+datos/
+salidas/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.xlsx
+*.docx
+*.pdf
+*.csv
+*.eml
+*.png
+
+# sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+~$*

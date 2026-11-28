@@ -1,0 +1,91 @@
+# Informe mensual de ventas a partir de un CSV exportado de Excel.
+# Copiar este archivo para cada informe del cliente. Las rutas relativas son relativas a este archivo.
+id: ventas_mensual
+titulo: Informe mensual de ventas
+empresa: Mueblería Los Robles (ejemplo)
+
+fuente:
+  tipo: csv                 # csv | excel | sheets | sql
+  ruta: ../ejemplos/ventas.csv
+  # encoding: cp1252        # si no se indica, prueba utf-8 y después cp1252 (Excel en Windows)
+  # separador: ";"          # si no se indica, se detecta
+  formato_numeros: ar       # ar = 1.234,50 | en = 1,234.50
+
+# nombre interno: encabezado en el archivo del cliente (no importan mayúsculas ni acentos) y tipo
+columnas:
+  fecha: {origen: Fecha, tipo: fecha}
+  comprobante: {origen: Comprobante, tipo: texto, obligatoria: true}
+  cliente: {origen: Cliente, tipo: texto}
+  producto: {origen: Producto, tipo: texto}
+  categoria: {origen: Categoría, tipo: texto}
+  vendedor: {origen: Vendedor, tipo: texto}
+  cantidad: {origen: Cantidad, tipo: numero}
+  total: {origen: Total, tipo: monto, obligatoria: true}
+  medio_pago: {origen: Medio de pago, tipo: texto}
+  estado: {origen: Estado, tipo: texto}
+
+clave_unica: [comprobante]  # filas repetidas con el mismo comprobante se cuentan una sola vez
+
+filtros:                    # se aplican a todo el informe
+  - {columna: estado, operador: distinto, valor: Anulada}
+
+periodo:
+  tipo: mes                 # dia | semana | mes | trimestre | anio
+  columna_fecha: fecha
+
+indicadores:
+  - {id: ventas, titulo: Ventas totales, operacion: suma, columna: total, formato: monto}
+  - {id: operaciones, titulo: Cantidad de ventas, operacion: contar, formato: entero}
+  - {id: ticket, titulo: Ticket promedio, operacion: division, numerador: ventas, denominador: operaciones,
+     formato: monto}
+  - {id: unidades, titulo: Unidades vendidas, operacion: suma, columna: cantidad, formato: entero}
+  - {id: clientes, titulo: Clientes distintos, operacion: contar_distintos, columna: cliente, formato: entero}
+  - id: ventas_efectivo
+    titulo: Ventas en efectivo
+    operacion: suma
+    columna: total
+    formato: monto
+    filtros: [{columna: medio_pago, operador: igual, valor: Efectivo}]
+  - {id: pct_efectivo, titulo: Porcentaje cobrado en efectivo, operacion: division, numerador: ventas_efectivo,
+     denominador: ventas, por_cien: true, formato: porcentaje}
+
+tablas:
+  - {id: top_productos, titulo: Productos más vendidos (por facturación), tipo: ranking, agrupar_por: producto,
+     operacion: suma, columna: total, formato: monto, limite: 5}
+  - {id: por_vendedor, titulo: Ventas por vendedor, tipo: ranking, agrupar_por: vendedor, operacion: suma,
+     columna: total, formato: monto, limite: 10}
+  - {id: por_categoria, titulo: Ventas por categoría, tipo: ranking, agrupar_por: categoria, operacion: suma,
+     columna: total, formato: monto, limite: 10, comparar: true}
+  - {id: ventas_por_dia, titulo: Ventas por día, tipo: serie, agrupar_fecha: dia, operacion: suma, columna: total,
+     formato: monto_entero, comparar: true}
+
+graficos:
+  - {tabla: ventas_por_dia, tipo: linea, titulo: Ventas por día (actual vs. mes anterior)}
+  - {tabla: top_productos, tipo: barras_h}
+  - {tabla: por_categoria, tipo: barras}
+
+resumen_ia:
+  activo: true
+  max_palabras: 180
+  instrucciones: Destacá si algún vendedor o categoría se movió mucho respecto del mes anterior.
+
+salida:
+  formatos: [pdf, word]
+
+envio:
+  para: [gerencia@example.com]
+  cc: [contador@example.com]
+  asunto: "{titulo} - {periodo}"
+  cuerpo: |
+    Hola,
+
+    Te adjunto el {titulo} de {periodo} en PDF y Word.
+
+    {resumen}
+
+    Este informe se generó automáticamente con los datos de ventas.
+
+programacion:               # lo usa "python -m informes programados" (Programador de tareas / cron cada hora)
+  frecuencia: mensual       # diaria | semanal | mensual
+  dia: 1
+  hora: "08:00"

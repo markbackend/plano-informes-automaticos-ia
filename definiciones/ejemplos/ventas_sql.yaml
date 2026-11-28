@@ -1,0 +1,52 @@
+# Mismo informe leyendo de una base SQL. La URL (con usuario y clave) va en el .env como DB_URL_VENTAS.
+# Usar un usuario de base de SOLO LECTURA. La consulta recibe :desde y :hasta (fechas) para no traer toda la base.
+id: ventas_sql
+titulo: Informe semanal de ventas
+empresa: Mueblería Los Robles (ejemplo)
+
+fuente:
+  tipo: sql
+  conexion: ventas
+  consulta: |
+    SELECT fecha, comprobante, cliente, producto, categoria, vendedor, cantidad,
+           total_centavos / 100.0 AS total, medio_pago, estado
+    FROM ventas
+    WHERE fecha >= :desde AND fecha < :hasta AND estado <> 'Anulada'
+    ORDER BY fecha, id
+  formato_numeros: en
+
+columnas:
+  fecha: {tipo: fecha}
+  comprobante: {tipo: texto}
+  producto: {tipo: texto}
+  vendedor: {tipo: texto}
+  cliente: {tipo: texto}
+  total: {tipo: monto, obligatoria: true}
+
+periodo:
+  tipo: semana
+
+indicadores:
+  - {id: ventas, titulo: Ventas totales, operacion: suma, columna: total, formato: monto}
+  - {id: operaciones, titulo: Cantidad de ventas, operacion: contar, formato: entero}
+  - {id: ticket, titulo: Ticket promedio, operacion: division, numerador: ventas, denominador: operaciones,
+     formato: monto}
+
+tablas:
+  - {id: top_productos, titulo: Productos más vendidos, agrupar_por: producto, columna: total, formato: monto,
+     limite: 5}
+  - {id: por_dia, titulo: Ventas por día, tipo: serie, agrupar_fecha: dia, columna: total, formato: monto_entero}
+
+graficos:
+  - {tabla: por_dia, tipo: barras}
+
+salida:
+  formatos: [pdf]
+
+envio:
+  para: [gerencia@example.com]
+
+programacion:
+  frecuencia: semanal
+  dia_semana: lunes
+  hora: "08:30"

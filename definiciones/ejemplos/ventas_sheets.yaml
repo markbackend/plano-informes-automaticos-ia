@@ -1,0 +1,37 @@
+# Informe leyendo una pestaña de Google Sheets con cuenta de servicio (GOOGLE_CREDENCIALES en el .env).
+# Compartir la planilla (como lector) con el client_email del JSON de la cuenta de servicio.
+id: ventas_sheets
+titulo: Informe mensual de ventas
+empresa: Mueblería Los Robles (ejemplo)
+
+fuente:
+  tipo: sheets
+  planilla_id: COMPLETAR_ID_DE_LA_PLANILLA   # lo que está entre /d/ y /edit en la URL
+  hoja: Ventas
+  # rango: "'Ventas'!A1:K5000"             # opcional, en lugar de hoja
+
+columnas:
+  fecha: {origen: Fecha, tipo: fecha}
+  producto: {origen: Producto, tipo: texto}
+  total: {origen: Total, tipo: monto, obligatoria: true}
+  estado: {origen: Estado, tipo: texto}
+
+filtros:
+  - {columna: estado, operador: distinto, valor: Anulada}
+
+periodo:
+  tipo: mes
+
+indicadores:
+  - {id: ventas, titulo: Ventas totales, operacion: suma, columna: total, formato: monto}
+  - {id: operaciones, titulo: Cantidad de ventas, operacion: contar, formato: entero}
+
+tablas:
+  - {id: top_productos, titulo: Productos más vendidos, agrupar_por: producto, columna: total, formato: monto,
+     limite: 5}
+
+graficos:
+  - {tabla: top_productos, tipo: barras_h}
+
+salida:
+  formatos: [pdf, word]

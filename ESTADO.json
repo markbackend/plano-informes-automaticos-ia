@@ -1,0 +1,12 @@
+{
+  "estado": "listo",
+  "pruebas": "160 pasan, 0 fallan",
+  "resumen": "Informes configurables por YAML desde CSV (cp1252/UTF-8, ; o ,), Excel, Google Sheets (cuenta de servicio) o SQL (SQLAlchemy, solo SELECT): limpieza con calidad de datos por número de fila, indicadores con Decimal y comparación con el período anterior, rankings, series y gráficos matplotlib, PDF y Word, resumen de IA (Anthropic/OpenAI/falso) con verificación de cada cifra y respaldo sin IA, email SMTP o simulado, tarea programada sin duplicados e historial SQLite. Montos y fechas en formato argentino. Demo sin internet en ~4 s; instalación limpia probada.",
+  "pendiente": [
+    "No se probó contra Anthropic, OpenAI, Google Sheets ni un SMTP real (sin cuentas): solo transportes simulados según la documentación oficial del 28/11/2026 y un servidor SMTP local sin TLS. Primera vez con un cliente: EMAIL_MODO=archivo, revisar el .eml y después una corrida real a una casilla propia.",
+    "Solo se probó SQLite como base; PostgreSQL/MySQL/SQL Server usan el mismo código pero cambian las funciones de fecha en la consulta y hay que instalar el driver.",
+    "programados.bat no se ejecutó con el Programador de tareas (sí el comando que contiene).",
+    "La verificación de cifras no detecta conclusiones equivocadas sin números ('fue un gran mes'); el informe marca el texto como redactado por IA.",
+    "No probado con archivos de millones de filas (todo en memoria, MAX_FILAS=500000 por defecto)."
+  ]
+}
