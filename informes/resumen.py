@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from .formato import ErrorDato, a_decimal, fecha_ar, formatear, porcentaje
+from .formato import ErrorDato, a_decimal, fecha_ar, formatear, porcentaje, sin_acentos
 from .ia import ErrorIA, Proveedor
 from .indicadores import Resultado
 
@@ -132,6 +132,22 @@ def _tokens(texto: str):
         yield abs(valor), tipo, crudo
 
 
+def _porcentajes_y_signo(texto: str) -> list[tuple[Decimal, str, str]]:
+    """Cada porcentaje con el signo pegado si lo tiene: (valor absoluto, signo '+' / '-' / '', texto)."""
+    salida = []
+    for m in re.finditer(r"(?<![\w.,+\-−])([+\-−]?)(\d[\d.,]*\d|\d)\s?(?=%|p\.\s?p\.)", texto):
+        try:
+            valor = a_decimal(m.group(2), "ar")
+        except ErrorDato:
+            continue
+        salida.append((valor, {"+": "+", "": ""}.get(m.group(1), "-"), m.group(0)))
+    return salida
+
+
+def _normalizar(texto: str) -> str:
+    return re.sub(r"\s+", " ", sin_acentos(texto)).lower()
+
+
 def permitidos(texto_hechos: str) -> Permitidos:
     """Porcentajes y números: exactos (Decimal compara 5 == 5,0). Montos: exactos o redondeados a pesos enteros.
 
@@ -190,6 +206,13 @@ def verificar(texto: str, r: Resultado, texto_hechos: str, max_palabras: int) ->
             errores.append(f"el número {crudo} no figura en los datos")
     if re.search(r"\d\s*(millones?|mil|miles|k|MM)\b", texto, re.IGNORECASE):
         errores.append("no abreviar cifras (millones, mil, k): copiarlas completas")
+    # signo: "+5,0 %" cuando en los datos es "-5,0 %" (el valor absoluto existe, el signo no)
+    en_datos = {(v, s) for v, s, _ in _porcentajes_y_signo(quitar_etiquetas(texto_hechos, nombres))}
+    for valor, signo, crudo in _porcentajes_y_signo(texto):
+        if not signo or valor not in p.porcentajes:  # sin signo, o un porcentaje que ya se marcó como inventado
+            continue
+        if (valor, signo) not in en_datos and not (signo == "+" and (valor, "") in en_datos):
+            errores.append(f"el porcentaje {crudo.strip()} tiene el signo cambiado respecto de los datos")
     # dirección: "subió" con una variación negativa (o al revés) en la misma oración
     con_variacion = [i for i in r.indicadores if i.variacion not in (None, Decimal(0))]
     for oracion in re.split(r"(?<=[.;!?])\s+|\n+", texto):
@@ -197,6 +220,7 @@ def verificar(texto: str, r: Resultado, texto_hechos: str, max_palabras: int) ->
         if sube == baja:  # ninguna o las dos palabras: no se puede juzgar
             continue
         porcentajes = {val for val, t, _ in _tokens(oracion) if t == "porcentaje"}
+        juzgados = []
         for ind in con_variacion:
             if abs(ind.variacion) not in porcentajes:
                 continue
@@ -204,6 +228,14 @@ def verificar(texto: str, r: Resultado, texto_hechos: str, max_palabras: int) ->
             mismos = [i for i in con_variacion if abs(i.variacion) in porcentajes]
             if ind.titulo.lower() not in oracion.lower() and len(mismos) > 1:
                 continue
+            juzgados.append(ind)
+        if not juzgados:
+            # sin porcentaje: "las ventas totales subieron" cuando bajaron. Se juzga solo si la oración nombra
+            # exactamente un indicador (por su título) que tenga variación
+            nombrados = [i for i in r.indicadores if _normalizar(i.titulo) in _normalizar(oracion)]
+            if len(nombrados) == 1 and nombrados[0] in con_variacion:
+                juzgados = nombrados
+        for ind in juzgados:
             if (ind.variacion < 0 and sube) or (ind.variacion > 0 and baja):
                 errores.append(f"dice que {ind.titulo} {'subió' if sube else 'bajó'}, pero la variación es "
                                f"{ind.texto_variacion}")

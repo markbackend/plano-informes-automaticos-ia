@@ -124,6 +124,11 @@ def a_fecha(valor: object, zona=None) -> date | None:
             return datetime.strptime(texto, formato).date()
         except ValueError:
             continue
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\.\d{1,6}", texto):  # 2026-10-15 10:30:00.000 (SQL)
+        try:
+            return datetime.fromisoformat(texto.replace(" ", "T")).date()
+        except ValueError:
+            pass
     raise ErrorDato(f"Fecha inválida o con formato desconocido: {valor!r} (se espera dd/mm/aaaa)")
 
 

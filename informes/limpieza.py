@@ -143,6 +143,9 @@ def limpiar(tabla: TablaCruda, definicion: Definicion, zona=None) -> Datos:
             continue
         if definicion.clave_unica:
             clave = tuple(_comparable(registro.get(c)) for c in definicion.clave_unica)
+            if None in clave:  # sin comprobante no se puede saber si es la misma venta: se cuenta (no se descarta)
+                registros.append(registro)
+                continue
             if clave in vistos:
                 calidad.duplicadas += 1
                 continue

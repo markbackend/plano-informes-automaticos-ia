@@ -5,6 +5,7 @@ Se valida todo al cargar y los errores dicen qué campo corregir (el YAML lo edi
 from __future__ import annotations
 
 import re
+import string
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -439,8 +440,15 @@ def desde_dict(datos: Any, id_por_defecto: str = "informe", carpeta_base: Path =
         if re.search(r"[\r\n]", envio.asunto):
             l.error("envio.asunto", "no puede tener saltos de línea")
         for plantilla, nombre in ((envio.asunto, "asunto"), (envio.cuerpo, "cuerpo")):
-            for campo in re.findall(r"\{([^{}]*)\}", plantilla):
-                if campo not in ("titulo", "periodo", "empresa", "resumen"):
+            # se valida con el mismo parser que usa format_map al enviar: una llave suelta ("{" o "}") fallaría
+            # recién en el momento del envío; para escribir una llave literal se duplica: {{ }}
+            try:
+                campos = [(c, conv, spec) for _, c, spec, conv in string.Formatter().parse(plantilla) if c is not None]
+            except ValueError:
+                l.error(f"envio.{nombre}", "tiene una llave { o } suelta (para escribirla como texto: {{ o }})")
+                continue
+            for campo, conversion, especificacion in campos:
+                if campo not in ("titulo", "periodo", "empresa", "resumen") or conversion or especificacion:
                     l.error(f"envio.{nombre}", f"campo {{{campo}}} desconocido; usar titulo, periodo, empresa, resumen")
 
     programacion = None

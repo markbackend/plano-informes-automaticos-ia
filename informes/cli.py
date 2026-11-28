@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .config import Ajustes, ErrorConfiguracion
+from .correo import ErrorEnvio
 from .definicion import ErrorDefinicion, cargar
 from .formato import normalizar_encabezado
 from .fuentes import ErrorFuente, crear_fuente
@@ -58,6 +59,8 @@ def cmd_generar(args, ajustes: Ajustes) -> int:
 
 def cmd_programados(args, ajustes: Ajustes) -> int:
     carpeta = Path(args.carpeta)
+    if not carpeta.is_dir():  # si no, la tarea programada "anda" todos los días sin mandar nada
+        raise ErrorConfiguracion(f"No existe la carpeta de definiciones {carpeta.resolve()}")
     definiciones, errores = [], 0
     for ruta in sorted(carpeta.glob("*.yaml")) + sorted(carpeta.glob("*.yml")):
         try:
@@ -65,6 +68,8 @@ def cmd_programados(args, ajustes: Ajustes) -> int:
         except ErrorDefinicion as e:
             errores += 1
             logging.error("%s: %s", ruta.name, e)
+    if not errores and not any(d.programacion for d in definiciones):
+        raise ErrorConfiguracion(f"No hay definiciones con 'programacion' en {carpeta.resolve()}")
     s = Servicios.desde_ajustes(ajustes)
     for d, estado, _ in correr_programados(definiciones, s):
         print(f"{d.id}: {estado}")
@@ -124,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         ajustes = Ajustes.desde_entorno()
         return comandos[args.comando](args, ajustes)
-    except (ErrorConfiguracion, ErrorDefinicion, ErrorFuente, ValueError) as e:
+    except (ErrorConfiguracion, ErrorDefinicion, ErrorFuente, ErrorEnvio, ValueError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
     except Exception as e:  # noqa: BLE001 - mensaje claro + detalle en el log

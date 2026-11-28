@@ -62,6 +62,8 @@ def _valores_indicadores(r: Resultado) -> dict:
 
 def generar(definicion: Definicion, s: Servicios, periodo: str | None = None, enviar: bool = False,
             forzar: bool = False, origen: str = "manual") -> Informe:
+    if enviar and definicion.envio is None:  # antes de leer y generar todo para nada
+        raise ErrorEnvio(f"El informe {definicion.id} no tiene bloque 'envio' en el YAML (destinatarios)")
     ahora = s.ahora()
     p: Periodo = interpretar(definicion.periodo, periodo, ahora.date())
     if p.desde > ahora.date():
@@ -107,6 +109,23 @@ def _enviar(informe: Informe, d: Definicion, s: Servicios, forzar: bool) -> None
             s.historial.actualizar(informe.ejecucion_id, error="no se reenvió: el período ya se había enviado")
             log.info("%s %s ya se había enviado: no se reenvía (usar --forzar)", d.id, r.periodo.clave)
             return
+    # el mail se arma ANTES de reservar el envío: si falla algo local (plantilla, adjuntos), el período no queda
+    # marcado 'enviando' (incierto) sin que haya salido nada
+    campos = {"titulo": d.titulo, "periodo": r.periodo.etiqueta, "empresa": d.empresa, "resumen": informe.resumen.texto}
+    try:
+        mensaje = armar_mensaje(
+            s.ajustes.email_remitente, d.envio.para, d.envio.asunto.format_map(campos),
+            d.envio.cuerpo.format_map(campos), informe.archivos, d.envio.cc, d.envio.cco,
+            s.ajustes.email_responder_a, s.ajustes.max_mb_adjuntos)
+    except ErrorEnvio as e:
+        informe.envio_estado, informe.envio_error = "fallido", str(e)
+        s.historial.actualizar(informe.ejecucion_id, estado="envio_fallido", error=str(e)[:1000])
+        log.error("No se pudo armar el email de %s %s: %s", d.id, r.periodo.clave, e)
+        return
+    except Exception as e:
+        s.historial.actualizar(informe.ejecucion_id, estado="envio_fallido",
+                               error=f"No se pudo armar el email: {type(e).__name__}: {e}"[:1000])
+        raise
     if forzar:
         s.historial.actualizar(informe.ejecucion_id, estado="enviando")
     elif not s.historial.marcar_enviando(informe.ejecucion_id, d.id, r.periodo.clave):
@@ -116,12 +135,7 @@ def _enviar(informe: Informe, d: Definicion, s: Servicios, forzar: bool) -> None
         s.historial.actualizar(informe.ejecucion_id, error=informe.envio_error)
         log.warning(informe.envio_error)
         return
-    campos = {"titulo": d.titulo, "periodo": r.periodo.etiqueta, "empresa": d.empresa, "resumen": informe.resumen.texto}
     try:
-        mensaje = armar_mensaje(
-            s.ajustes.email_remitente, d.envio.para, d.envio.asunto.format_map(campos),
-            d.envio.cuerpo.format_map(campos), informe.archivos, d.envio.cc, d.envio.cco,
-            s.ajustes.email_responder_a, s.ajustes.max_mb_adjuntos)
         resultado = s.enviador.enviar(mensaje)
     except ErrorEnvio as e:
         informe.envio_estado, informe.envio_error = "fallido", str(e)

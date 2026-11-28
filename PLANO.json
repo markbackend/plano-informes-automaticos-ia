@@ -9,12 +9,32 @@
     "Historial de informes enviados y calidad de datos (filas con errores informadas por número de fila)"
   ],
   "palabras_clave_workana": [
-    "informes automáticos", "reportes", "reporte automático", "excel", "google sheets", "sql", "mysql",
-    "postgresql", "pdf", "word", "dashboard", "kpi", "indicadores", "resumen con ia", "agente de ia", "chatgpt",
-    "claude", "análisis de datos", "automatizar", "email automático", "python", "matplotlib", "business intelligence"
+    "informes automáticos",
+    "reportes",
+    "reporte automático",
+    "excel",
+    "google sheets",
+    "sql",
+    "mysql",
+    "postgresql",
+    "pdf",
+    "word",
+    "dashboard",
+    "kpi",
+    "indicadores",
+    "resumen con ia",
+    "agente de ia",
+    "chatgpt",
+    "claude",
+    "análisis de datos",
+    "automatizar",
+    "email automático",
+    "python",
+    "matplotlib",
+    "business intelligence"
   ],
   "lenguaje": "Python 3.12 (openpyxl, SQLAlchemy, httpx, matplotlib, reportlab, python-docx, PyYAML; IA: Anthropic u OpenAI por API)",
-  "pruebas": "160 pasan, 0 fallan",
+  "pruebas": "178 pasan, 0 fallan",
   "horas_adaptar": "4-10",
   "precio_sugerido_usd": "150-450"
 }

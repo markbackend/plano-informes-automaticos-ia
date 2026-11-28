@@ -75,7 +75,7 @@ definiciones/       un YAML por informe (ventas_mensual.yaml) y ejemplos/ (SQL, 
 ejemplos/           crear_ejemplos.py: datos de una mueblería ficticia (CSV, Excel, SQLite)
 demo.py             recorre todo sin internet
 programados.bat     lo que llama el Programador de tareas de Windows
-tests/              160 pruebas
+tests/              178 pruebas
 ```
 
 ## Probarlo en 1 minuto (sin cuentas ni claves)
@@ -103,12 +103,16 @@ segundos. El PDF queda en `salidas/demo/informes/ventas_mensual/2026-10/`.
    - Sheets: `GOOGLE_CREDENCIALES` con la ruta al JSON de la cuenta de servicio, y compartir la planilla (como
      lector) con el `client_email` de ese JSON.
    - SQL: `DB_URL_<NOMBRE>` con la URL de SQLAlchemy, **con un usuario de solo lectura**.
-3. Copiar `definiciones/ventas_mensual.yaml` y adaptarlo (ver abajo).
+3. Copiar `definiciones/ventas_mensual.yaml` y adaptarlo (ver abajo). Para probar el ejemplo tal cual, crear
+   antes sus datos: `.venv/Scripts/python.exe ejemplos/crear_ejemplos.py` (genera `ejemplos/ventas.csv`, `.xlsx`
+   y `.sqlite3`, que no están en git).
 4. Revisar que la fuente tenga las columnas: `python -m informes validar definiciones/mi_informe.yaml`.
 
 ## Correr
 
 ```bash
+# solo la primera vez, para el ejemplo: crea ejemplos/ventas.csv (el YAML de ejemplo lee ese archivo)
+.venv/Scripts/python.exe ejemplos/crear_ejemplos.py
 # generar el último período completo (por defecto) y mirarlo antes de mandarlo
 .venv/Scripts/python.exe -m informes generar definiciones/ventas_mensual.yaml
 # un período puntual y enviarlo
@@ -122,7 +126,9 @@ segundos. El PDF queda en `salidas/demo/informes/ventas_mensual/2026-10/`.
 ```
 
 Períodos: `anterior` (por defecto), `actual`, `2026-10`, `10/2026`, `2026-W43`, `2026-T4`, `2026`, `2026-10-15`.
-Códigos de salida: 0 bien, 1 envío fallido o incierto, 2 error de configuración o datos, 3 error inesperado.
+Códigos de salida: 0 bien, 1 envío fallido o incierto, 2 error de configuración o datos (también `--enviar` en un
+YAML sin bloque `envio`, o `programados` con una carpeta que no existe o sin ningún YAML con `programacion`),
+3 error inesperado.
 
 ### La definición del informe (YAML)
 
@@ -151,6 +157,11 @@ El ejemplo completo y comentado está en `definiciones/ventas_mensual.yaml`. Ope
 `numero`, `porcentaje`. Operadores de filtro: `igual`, `distinto`, `en`, `no_en`, `mayor`, `mayor_igual`, `menor`,
 `menor_igual`, `vacio`, `no_vacio`. Si algo está mal escrito, el error dice qué campo corregir.
 
+- `clave_unica`: las filas con la misma clave se cuentan una vez; las que tienen la clave **vacía** se cuentan
+  todas (no se puede saber si son la misma venta) y conviene revisarlas.
+- Asunto y cuerpo del email: solo `{titulo}`, `{periodo}`, `{empresa}`, `{resumen}`. Para escribir una llave como
+  texto, duplicarla (`{{` / `}}`); una llave suelta se rechaza al cargar el YAML.
+
 ### Programarlo
 
 Windows (Programador de tareas), cada hora, con el `programados.bat` incluido (se para en la carpeta del
@@ -178,7 +189,8 @@ Linux (cron), cada hora:
    cual, y un número suelto alguno de los del informe (o un entero chico, como "los 3 productos"). Se rechazan
    formatos ingleses (`1,234.56`) y abreviaturas ("1,2 millones").
 3. Se revisa que "subió / creció" o "bajó / cayó" coincida con el signo de la variación mencionada en la misma
-   oración.
+   oración, o con la del indicador que la oración nombra aunque no dé el número ("las ventas totales subieron").
+   Un porcentaje con signo tiene que tener el mismo signo que en los datos (`+5,0 %` no vale si fue `-5,0 %`).
 4. Los nombres que vienen de los datos (productos, clientes) no pueden "habilitar" cifras: un producto llamado
    "las ventas subieron 500 %" no permite que la IA diga 500 %. Tampoco pueden cerrar la etiqueta `<datos>`.
 5. Si algo falla, un reintento con la lista de errores; si vuelve a fallar, resumen de plantilla (sin IA). El
@@ -209,18 +221,21 @@ es: un borrador redactado por IA con cifras verificadas.
 .venv/Scripts/python.exe -m pytest
 ```
 
-160 pruebas, sin internet ni claves. Cubren: montos y fechas argentinos (y rechazo de ambiguos), períodos y
+178 pruebas, sin internet ni claves. Cubren: montos y fechas argentinos (y rechazo de ambiguos), períodos y
 cruces de año, YAML con errores, CSV en tres encodings y cuatro separadores, Excel (hoja inexistente, `.xls`,
 archivo falso), Google Sheets con `httpx.MockTransport` (parámetros, filas cortas, 429, 401, 403/404/400) y JWT
 de la cuenta de servicio verificado con la clave pública, SQL contra SQLite (ventana de fechas, 10 consultas de
 escritura rechazadas), cálculos exactos con `Decimal`, rankings con empate, series alineadas, verificación de
 cifras (montos, porcentajes, números inventados, dirección, formato inglés, abreviaturas, inyección en un nombre),
-forma exacta de los pedidos a Anthropic y OpenAI con reintentos (529 con `retry-after`, 429 por tope de gasto sin
-reintento, `x-should-retry`), SMTP real contra un servidor local (usuario y clave, destinatarios rechazados,
+forma exacta de los pedidos a Anthropic y OpenAI con reintentos (529 con `retry-after`, 429 por tope mensual de
+gasto sin reintento, `x-should-retry`), SMTP real contra un servidor local (usuario y clave, destinatarios rechazados,
 copia oculta que no viaja, STARTTLS no soportado, servidor caído), PDF y Word con los mismos números, un solo
 envío por período, envío fallido, "el mail salió pero la base local falló", tarea programada, la línea de
-comandos, y los problemas de la segunda revisión (clave de la base en mensajes de error, "Lucía" = "LUCIA ",
-`$` en nombres que rompían los gráficos, caracteres de control que rompían el Word).
+comandos, los problemas de la segunda revisión (clave de la base en mensajes de error, "Lucía" = "LUCIA ",
+`$` en nombres que rompían los gráficos, caracteres de control que rompían el Word) y los de la revisión externa
+(`tests/test_revision_externa.py`: llaves sueltas en la plantilla del mail que dejaban el período trabado en
+"enviando", filas sin comprobante descartadas como repetidas, fechas `2026-10-15 10:30:00.000`, "subieron" sin
+porcentaje y signo cambiado en el resumen, `--enviar` sin destinatarios, `programados` con carpeta inexistente).
 
 ## Desplegar
 
@@ -233,7 +248,17 @@ No es un servidor web: es un proceso que corre cada hora. Opciones:
   persistente; si no hay, pasar el historial a una base gestionada (cambio chico en `historial.py`).
 
 Costo de la IA: un informe manda ~1.500-3.000 tokens de entrada y recibe ~300. Con `claude-haiku-5-5`
-(desde USD 0,10 / 0,50 por millón de tokens) son fracciones de centavo por informe; revisar precios vigentes.
+(USD 0,10 / 0,50 por millón de tokens para pedidos de hasta 100.000 tokens) son fracciones de centavo por
+informe; con OpenAI, `gpt-6-luna` cuesta lo mismo. Revisar precios vigentes.
+
+APIs de IA (documentación revisada el 28/11/2026): Anthropic Messages (`POST /v1/messages`, `x-api-key`,
+`anthropic-version`) y OpenAI Chat Completions (`POST /v1/chat/completions`, `max_completion_tokens`; OpenAI
+recomienda la Responses API para proyectos nuevos, pero Chat Completions sigue vigente). El plano manda
+`anthropic-version: 2023-06-01`, que sigue aceptada; la más nueva es `2026-10-21`; según la documentación este código
+también es compatible con ella (no manda `temperature`, que esa versión rechaza), pero no se probó contra la API
+real: se cambia en `ANTHROPIC_VERSION`. Un tope de gasto propio en
+Anthropic devuelve 400 y el tope mensual del nivel de uso devuelve 429 sin `retry-after`: ninguno se reintenta y el
+informe sale con el resumen de plantilla.
 
 ## CÓMO ADAPTARLO A UN CLIENTE
 

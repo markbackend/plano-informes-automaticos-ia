@@ -5,8 +5,9 @@ Adaptado de plano-chatbot-documentos-ia (docbot/ia.py). Interfaz única:
     redactar(sistema, mensaje, max_tokens) -> RespuestaIA
 
 Reintentos según la doc de errores de Anthropic: se respeta `x-should-retry`; si no viene, se reintenta red,
-408, 409, 429 y >= 500 (incluido 529 "overloaded") respetando `retry-after`. Un 429 por tope de gasto
-(sin retry-after, `enforced_spend_limit_reached`) no se reintenta: va a seguir fallando.
+408, 409, 429 y >= 500 (incluido 529 "overloaded") respetando `retry-after`. Un 429 por el tope mensual de
+gasto del nivel de uso (sin retry-after, `enforced_spend_limit_reached`) no se reintenta: va a seguir fallando.
+Un tope de gasto puesto por uno mismo devuelve 400, que tampoco se reintenta.
 """
 from __future__ import annotations
 

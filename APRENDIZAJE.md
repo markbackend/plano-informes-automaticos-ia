@@ -121,6 +121,20 @@ objetos (`Figure()`) con un lock. Los ejes con formato argentino requieren un `F
 matplotlib usa el formato inglés). Estilo: barras finas, grilla tenue, un solo eje, colores de la paleta de
 referencia de la guía de visualización (azul `#257de0` actual, naranja `#f47230` anterior).
 
+## 6 bis. Revisión externa de la documentación (28/11/2026)
+
+Lo verificó de nuevo el revisor contra las páginas oficiales:
+- Google Sheets values.get, ValueRange (filas/columnas vacías del final no vienen), SERIAL_NUMBER desde el
+  30/12/1899, límites (300 / 60 por minuto, 429, backoff de 32-64 s, 180 s) y alcance `spreadsheets.readonly`:
+  coinciden. JWT de cuenta de servicio (RS256, `aud` = token URL, `exp` máximo 1 h): coincide.
+- Anthropic: `claude-haiku-5-5` vigente (se retira no antes del 07/10/2027); USD 0,10 / 0,50 vale para pedidos de
+  hasta 100.000 tokens. `anthropic-version` más nueva: `2026-10-21` (rechaza `temperature`/`top_p`/`top_k`, que
+  el plano no manda); `2023-06-01` sigue aceptada. **Corrección**: un tope de gasto propio devuelve **400**; el 429
+  sin `retry-after` con `enforced_spend_limit_reached` es el tope mensual del nivel de uso.
+- OpenAI: la documentación se mudó a developers.openai.com. Chat Completions sigue vigente (recomiendan Responses
+  para proyectos nuevos), `max_completion_tokens` reemplaza a `max_tokens`, `gpt-6-luna` existe (USD 0,10 / 0,50).
+  No se pudo confirmar el encabezado `x-request-id` (el código lo usa solo para el log).
+
 ## 7. Qué no pude confirmar
 
 - No probé contra Google, Anthropic, OpenAI ni un SMTP real (no hay cuentas). Todo se probó con transportes
