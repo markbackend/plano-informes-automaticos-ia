@@ -1,6 +1,6 @@
 {
   "estado": "listo",
-  "pruebas": "178 pasan, 0 fallan",
+  "pruebas": "185 pasan, 0 fallan",
   "resumen": "Informes configurables por YAML desde CSV (cp1252/UTF-8, ; o ,), Excel, Google Sheets (cuenta de servicio) o SQL (SQLAlchemy, solo SELECT): limpieza con calidad de datos por número de fila, indicadores con Decimal y comparación con el período anterior, rankings, series y gráficos matplotlib, PDF y Word, resumen de IA (Anthropic/OpenAI/falso) con verificación de cada cifra y respaldo sin IA, email SMTP o simulado, tarea programada sin duplicados e historial SQLite. Montos y fechas en formato argentino. Demo sin internet en ~4 s; instalación limpia probada (también por un revisor externo, desde un clon del repo).",
   "pendiente": [
     "No se probó contra Anthropic, OpenAI, Google Sheets ni un SMTP real (sin cuentas): solo transportes simulados según la documentación oficial del 28/11/2026 y un servidor SMTP local sin TLS. Primera vez con un cliente: EMAIL_MODO=archivo, revisar el .eml y después una corrida real a una casilla propia.",
@@ -11,18 +11,26 @@
     "La verificación de dirección sin porcentaje solo juzga oraciones que nombran un único indicador por su título ('las ventas bajaron' a secas no se juzga)."
   ],
   "revision": {
-    "fecha": "2026-11-28",
-    "pruebas_antes": "160 pasan; de las 18 pruebas nuevas de la revisión, 16 fallaban por bugs reales",
-    "pruebas_despues": "178 pasan, 0 fallan",
+    "fecha": "2026-12-14",
+    "pruebas_antes": "178 pasan; de las 7 pruebas nuevas, 6 fallaban",
+    "pruebas_despues": "185 pasan, 0 fallan; demo OK",
     "arreglado": [
-      "Una llave suelta en el asunto/cuerpo del mail pasaba la validación y fallaba al enviar, dejando el período en 'enviando' (la tarea programada nunca lo reintentaba aunque no había salido nada)",
-      "Filas con la clave_unica vacía se descartaban todas menos una como 'repetidas'",
-      "Fechas ISO con milisegundos (2026-10-15 10:30:00.000, exports de SQL) se descartaban",
-      "La verificación del resumen dejaba pasar 'las ventas totales subieron' (sin porcentaje) cuando bajaron, y '+5,0 %' cuando la variación era -5,0 %",
-      "Llaves dobles {{ }} (texto literal) en la plantilla del mail se rechazaban",
-      "generar --enviar sin bloque envio: generaba todo y terminaba en 'error inesperado' (código 3)",
-      "programados con una carpeta inexistente o sin YAML programados salía con 0 sin hacer nada",
-      "README: los comandos de 'Correr' fallaban en un clon limpio (faltaba crear ejemplos/ventas.csv); documentación de Anthropic: tope de gasto propio = 400, anthropic-version más nueva 2026-10-21"
-    ]
+      "El YAML de ejemplo definiciones/ventas_mensual.yaml (gerencia@example.com, programacion mensual) quedaba en la carpeta del cliente: con SMTP real 'programados' lo mandaba todos los meses. Ahora enviar/programados no mandan por SMTP real a dominios de ejemplo (example.com/.org/.net, *.example, *.test, *.invalid) y dicen 'Arreglo: en <archivo>, envio.para, poné el mail real del cliente en lugar de <mail>'; programados lo saltea (y pide borrarlo o sacarlo de la carpeta) y validar lo muestra como AVISO. EMAIL_MODO=archivo y el SMTP local simulado (127.0.0.1) siguen enviando a example.com."
+    ],
+    "revision_anterior": {
+      "fecha": "2026-11-28",
+      "pruebas_antes": "160 pasan; de las 18 pruebas nuevas de la revisión, 16 fallaban por bugs reales",
+      "pruebas_despues": "178 pasan, 0 fallan",
+      "arreglado": [
+        "Una llave suelta en el asunto/cuerpo del mail pasaba la validación y fallaba al enviar, dejando el período en 'enviando' (la tarea programada nunca lo reintentaba aunque no había salido nada)",
+        "Filas con la clave_unica vacía se descartaban todas menos una como 'repetidas'",
+        "Fechas ISO con milisegundos (2026-10-15 10:30:00.000, exports de SQL) se descartaban",
+        "La verificación del resumen dejaba pasar 'las ventas totales subieron' (sin porcentaje) cuando bajaron, y '+5,0 %' cuando la variación era -5,0 %",
+        "Llaves dobles {{ }} (texto literal) en la plantilla del mail se rechazaban",
+        "generar --enviar sin bloque envio: generaba todo y terminaba en 'error inesperado' (código 3)",
+        "programados con una carpeta inexistente o sin YAML programados salía con 0 sin hacer nada",
+        "README: los comandos de 'Correr' fallaban en un clon limpio (faltaba crear ejemplos/ventas.csv); documentación de Anthropic: tope de gasto propio = 400, anthropic-version más nueva 2026-10-21"
+      ]
+    }
   }
 }

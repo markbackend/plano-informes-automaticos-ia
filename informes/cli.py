@@ -73,7 +73,11 @@ def cmd_programados(args, ajustes: Ajustes) -> int:
     s = Servicios.desde_ajustes(ajustes)
     for d, estado, _ in correr_programados(definiciones, s):
         print(f"{d.id}: {estado}")
-        if estado.startswith("error") or "fallido" in estado or "sin confirmar" in estado:
+        if not estado.startswith("salteado") and d.programacion:
+            for arreglo in d.direcciones_de_ejemplo():  # EMAIL_MODO=archivo: se genera, pero avisar
+                print(f"AVISO: {arreglo}")
+        if (estado.startswith(("error", "salteado")) or "fallido" in estado
+                or "sin confirmar" in estado):
             errores += 1
     return 1 if errores else 0
 
@@ -82,6 +86,8 @@ def cmd_validar(args, ajustes: Ajustes) -> int:
     d = cargar(args.definicion)
     print(f"Definición OK: {d.id} ({d.titulo}), fuente {d.fuente.tipo}, período {d.periodo}, "
           f"{len(d.indicadores)} indicadores, {len(d.tablas)} tablas, {len(d.graficos)} gráficos")
+    for arreglo in d.direcciones_de_ejemplo():  # con EMAIL_MODO=smtp, enviar/programados no mandan a estas
+        print(f"AVISO: {arreglo}")
     p = interpretar(d.periodo, args.periodo, datetime.now(ajustes.zona).date())
     tabla = crear_fuente(d, ajustes).leer(p.anterior().desde, p.hasta)
     print(f"Fuente: {tabla.origen}, {len(tabla.filas)} filas")

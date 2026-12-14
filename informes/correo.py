@@ -38,6 +38,19 @@ class Enviador(Protocol):
     def enviar(self, mensaje: EmailMessage) -> ResultadoEnvio: ...
 
 
+# Dominios reservados para ejemplos (RFC 2606 / 6761): un mail ahí no le llega a nadie. Si aparecen en un envío
+# por SMTP real es que quedó el YAML de ejemplo (gerencia@example.com) sin adaptar.
+DOMINIOS_EJEMPLO = ("example.com", "example.org", "example.net")
+TLD_EJEMPLO = ("example", "test", "invalid")
+_HOSTS_LOCALES = ("127.0.0.1", "localhost", "::1")
+
+
+def es_de_ejemplo(email: str) -> bool:
+    dominio = email.rpartition("@")[2].strip().lower().rstrip(".>")
+    return (dominio in DOMINIOS_EJEMPLO or any(dominio.endswith("." + d) for d in DOMINIOS_EJEMPLO)
+            or dominio.rpartition(".")[2] in TLD_EJEMPLO)
+
+
 def _sin_saltos(texto: str) -> str:
     return re.sub(r"[\r\n]+", " ", texto).strip()
 
@@ -92,8 +105,17 @@ class EnviadorSMTP:
         self.usuario, self._clave, self.timeout = usuario, clave, timeout
         self.contexto = contexto_tls or ssl.create_default_context()
 
+    @property
+    def es_real(self) -> bool:
+        """SMTP de verdad (no el servidor local simulado de las pruebas y la demo)."""
+        return self.host.strip().lower() not in _HOSTS_LOCALES
+
     def enviar(self, mensaje: EmailMessage) -> ResultadoEnvio:
         para = destinatarios(mensaje)
+        ejemplo = [p for p in para if es_de_ejemplo(p)] if self.es_real else []
+        if ejemplo:
+            raise ErrorEnvio(f"Arreglo: en el YAML del informe, en envio, poné el mail real del cliente en lugar de "
+                             f"{ejemplo[0]}")
         try:
             if self.seguridad == "ssl":
                 conexion = smtplib.SMTP_SSL(self.host, self.puerto, timeout=self.timeout, context=self.contexto)

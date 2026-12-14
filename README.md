@@ -276,6 +276,8 @@ informe sale con el resumen de plantilla.
 | 10 | Tarea programada / cron y una corrida real con `--enviar` a una casilla propia | servidor | 30 min |
 | 11 | Extras que se cotizan aparte: Excel de salida con los datos, panel web, varias sucursales con un informe cada una, otras fuentes (API de un sistema de gestión, Tiendanube, Mercado Libre) | nuevo módulo | 2-8 h c/u |
 
+Con `EMAIL_MODO=smtp` no se envía nada a dominios de ejemplo (example.com/.org/.net, .test, .invalid): `validar` lo avisa y `programados` saltea `ventas_mensual.yaml`. Borrar ese ejemplo de `definiciones/` (o sacarlo de la carpeta) cuando ya exista el YAML del cliente.
+
 Total típico: **4-10 horas**. Lo que más tarda es entender los datos del cliente (columnas mal cargadas, ventas
 anuladas, devoluciones) y acordar las definiciones de cada indicador.
 

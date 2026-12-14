@@ -12,6 +12,7 @@ from typing import Any
 
 import yaml
 
+from .correo import es_de_ejemplo
 from .formato import normalizar_encabezado
 from .periodos import TIPOS
 
@@ -140,12 +141,21 @@ class Definicion:
     envio: Envio | None = None
     programacion: Programacion | None = None
     carpeta_base: Path = Path(".")
+    archivo: str = ""                   # ruta del YAML tal como se cargó (para los mensajes de "Arreglo:")
 
     def columna(self, nombre: str) -> Columna:
         for c in self.columnas:
             if c.nombre == nombre:
                 return c
         raise KeyError(nombre)
+
+    def direcciones_de_ejemplo(self) -> list[str]:
+        """Un 'Arreglo:' por cada destinatario de un dominio de ejemplo (gerencia@example.com del YAML de muestra)."""
+        if self.envio is None:
+            return []
+        archivo = self.archivo or f"{self.id}.yaml"
+        return [f"Arreglo: en {archivo}, envio.{campo}, poné el mail real del cliente en lugar de {e}"
+                for campo in ("para", "cc", "cco") for e in getattr(self.envio, campo) if es_de_ejemplo(e)]
 
     def ruta_fuente(self) -> Path:
         ruta = Path(self.fuente.ruta or "")
@@ -256,7 +266,9 @@ def cargar(ruta: str | Path) -> Definicion:
         raise ErrorDefinicion(f"{ruta.name}: el YAML tiene un error de sintaxis: {e}") from e
     except UnicodeDecodeError as e:
         raise ErrorDefinicion(f"{ruta.name}: guardalo como UTF-8") from e
-    return desde_dict(datos, id_por_defecto=ruta.stem.lower().replace("-", "_"), carpeta_base=ruta.parent)
+    d = desde_dict(datos, id_por_defecto=ruta.stem.lower().replace("-", "_"), carpeta_base=ruta.parent)
+    d.archivo = ruta.as_posix()
+    return d
 
 
 def desde_dict(datos: Any, id_por_defecto: str = "informe", carpeta_base: Path = Path(".")) -> Definicion:

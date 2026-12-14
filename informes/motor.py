@@ -64,6 +64,9 @@ def generar(definicion: Definicion, s: Servicios, periodo: str | None = None, en
             forzar: bool = False, origen: str = "manual") -> Informe:
     if enviar and definicion.envio is None:  # antes de leer y generar todo para nada
         raise ErrorEnvio(f"El informe {definicion.id} no tiene bloque 'envio' en el YAML (destinatarios)")
+    if enviar and getattr(s.enviador, "es_real", False) and definicion.direcciones_de_ejemplo():
+        # el YAML de ejemplo (o uno copiado sin adaptar): con SMTP real no se manda nada (EMAIL_MODO=archivo sí)
+        raise ErrorEnvio("No se envía a direcciones de ejemplo.\n" + "\n".join(definicion.direcciones_de_ejemplo()))
     ahora = s.ahora()
     p: Periodo = interpretar(definicion.periodo, periodo, ahora.date())
     if p.desde > ahora.date():
@@ -186,6 +189,10 @@ def correr_programados(definiciones: list[Definicion], s: Servicios) -> list[tup
     salida = []
     for d in definiciones:
         if d.programacion is None:
+            continue
+        if d.envio is not None and getattr(s.enviador, "es_real", False) and d.direcciones_de_ejemplo():
+            salida.append((d, f"salteado: {d.direcciones_de_ejemplo()[0]} (si es el informe de ejemplo, borrá "
+                              f"{d.archivo or d.id + '.yaml'} o sacalo de la carpeta)", None))
             continue
         if ahora < momento_programado(d.programacion, ahora):
             salida.append((d, "todavía no es la hora", None))
