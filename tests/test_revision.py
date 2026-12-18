@@ -19,13 +19,13 @@ OCTUBRE = interpretar("mes", "2026-10", date(2026, 11, 28))
 
 def test_url_con_clave_no_aparece_en_los_errores(ajustes):
     with pytest.raises(ErrorFuente) as e:
-        FuenteSQL("motorinventado://lector:Cl4veSecreta@db.interna/ventas", "SELECT 1", ajustes).leer(
+        FuenteSQL("motorinventado://lector:ClaveDePrueba1@db.interna/ventas", "SELECT 1", ajustes).leer(
             date(2026, 1, 1), date(2026, 2, 1))
-    assert "Cl4veSecreta" not in str(e.value) and e.value.__cause__ is None
+    assert "ClaveDePrueba1" not in str(e.value) and e.value.__cause__ is None
     with pytest.raises(ErrorFuente) as e2:
-        FuenteSQL("postgresql+psycopg://lector:Cl4veSecreta@db.interna/ventas", "SELECT 1", ajustes).leer(
+        FuenteSQL("postgresql+psycopg://lector:ClaveDePrueba1@db.interna/ventas", "SELECT 1", ajustes).leer(
             date(2026, 1, 1), date(2026, 2, 1))  # sin driver instalado o sin red: igual sin la clave
-    assert "Cl4veSecreta" not in str(e2.value)
+    assert "ClaveDePrueba1" not in str(e2.value)
 
 
 def test_mismo_nombre_con_otra_escritura_es_el_mismo_grupo():
